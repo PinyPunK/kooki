@@ -7,9 +7,24 @@ interface GeminiModelItem {
   supportedGenerationMethods?: string[];
 }
 
+const EXCLUDED_KEYWORDS = [
+  'tts',
+  'audio',
+  'image',
+  'imagen',
+  'video',
+  'veo',
+  'live',
+  'native',
+  'embedding',
+  'robotics',
+  'computer',
+  'aqa',
+];
+
 /**
  * Consulta los modelos activos en la cuenta de Google AI Studio y elige
- * automáticamente el modelo Flash disponible más adecuado.
+ * automáticamente un modelo Flash de texto válido (descartando voz/imagen).
  */
 async function pickAvailableModel(apiKey: string): Promise<string> {
   const res = await fetch(
@@ -21,18 +36,33 @@ async function pickAvailableModel(apiKey: string): Promise<string> {
   }
 
   const data = (await res.json()) as { models?: GeminiModelItem[] };
-  const validModels = (data.models ?? []).filter(
-    (m) =>
-      m.name &&
-      Array.isArray(m.supportedGenerationMethods) &&
-      m.supportedGenerationMethods.includes('generateContent')
-  );
+  const textModels = (data.models ?? []).filter((m) => {
+    if (
+      !m.name ||
+      !Array.isArray(m.supportedGenerationMethods) ||
+      !m.supportedGenerationMethods.includes('generateContent')
+    ) {
+      return false;
+    }
+    const lower = m.name.toLowerCase();
+    return (
+      lower.includes('gemini') &&
+      !EXCLUDED_KEYWORDS.some((kw) => lower.includes(kw))
+    );
+  });
 
-  const flashModels = validModels.filter((m) =>
+  const exactLatest = textModels.find(
+    (m) => m.name?.toLowerCase() === 'models/gemini-flash-latest'
+  );
+  if (exactLatest?.name) {
+    return exactLatest.name;
+  }
+
+  const flashModels = textModels.filter((m) =>
     m.name!.toLowerCase().includes('flash')
   );
 
-  const chosen = flashModels[flashModels.length - 1] ?? validModels[0];
+  const chosen = flashModels[0] ?? textModels[0];
   return chosen?.name ?? 'models/gemini-flash-latest';
 }
 
