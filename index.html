@@ -4,13 +4,46 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#DC2626" />
+
+    <title>Kooki · Planificador de comidas</title>
     <meta
       name="description"
       content="Kooki - Planificador de comidas, recetas, lista de la compra y despensa"
     />
-    <title>Kooki · Planificador de comidas</title>
+
+    <!-- Iconos de navegador y móvil -->
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/pwa-192x192.png" />
+
+    <!-- Vista previa al compartir en WhatsApp, Telegram y redes (Open Graph) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://kookimenu.vercel.app/" />
+    <meta property="og:title" content="Kooki · Planificador de comidas" />
+    <meta
+      property="og:description"
+      content="Planificador de comidas, recetas, lista de la compra y despensa"
+    />
+    <meta
+      property="og:image"
+      content="https://kookimenu.vercel.app/pwa-512x512.png"
+    />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+
+    <!-- Compatibilidad extra para tarjetas de enlace -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Kooki · Planificador de comidas" />
+    <meta
+      name="twitter:description"
+      content="Planificador de comidas, recetas, lista de la compra y despensa"
+    />
+    <meta
+      name="twitter:image"
+      content="https://kookimenu.vercel.app/pwa-512x512.png"
+    />
   </head>
-  <body class="bg-gray-50 text-gray-900 antialiased">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
