@@ -55,6 +55,12 @@ export interface Translations {
       fat: string;
       fiber: string;
       sugar: string;
+      calculateAi: string;
+      calculatingAi: string;
+      aiMissingKey: string;
+      aiNoIngredients: string;
+      aiSuccess: string;
+      aiError: string;
     };
   };
   planner: {
@@ -139,6 +145,11 @@ export interface Translations {
     githubDownloadOk: string;
     githubMissingToken: string;
     githubMissingGist: string;
+    aiTitle: string;
+    aiDesc: string;
+    aiKeyLabel: string;
+    aiKeyPlaceholder: string;
+    aiKeyHint: string;
   };
 }
 
@@ -211,6 +222,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         fat: 'Grasas (g)',
         fiber: 'Fibra (g)',
         sugar: 'Azúcar (g)',
+        calculateAi: 'Calcular con IA',
+        calculatingAi: 'Calculando...',
+        aiMissingKey: 'Configura primero tu API Key de Gemini en la pestaña Configuración.',
+        aiNoIngredients: 'Añade al menos un ingrediente antes de calcular.',
+        aiSuccess: 'Valores nutricionales calculados con IA. Puedes ajustarlos si lo necesitas.',
+        aiError: 'No se pudo calcular con IA. Revisa tu conexión o tu API Key.',
       },
     },
     planner: {
@@ -295,6 +312,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       githubDownloadOk: 'Datos descargados y sincronizados desde GitHub.',
       githubMissingToken: 'Introduce primero tu Token de GitHub.',
       githubMissingGist: 'Introduce el ID del Gist para poder descargar tus datos.',
+      aiTitle: 'Bot de IA nutricional (Google Gemini)',
+      aiDesc: 'Pega tu API Key gratuita de Google AI Studio para calcular calorías y macros automáticamente en tus recetas.',
+      aiKeyLabel: 'API Key de Gemini',
+      aiKeyPlaceholder: 'AIzaSy...',
+      aiKeyHint: 'Se guarda solo en este navegador y nunca se incluye en las copias de seguridad.',
     },
   },
   ca: {
@@ -365,6 +387,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         fat: 'Greixos (g)',
         fiber: 'Fibra (g)',
         sugar: 'Sucre (g)',
+        calculateAi: 'Calcular amb IA',
+        calculatingAi: 'Calculant...',
+        aiMissingKey: 'Configura primer la teva API Key de Gemini a la pestanya Configuració.',
+        aiNoIngredients: 'Afegeix almenys un ingredient abans de calcular.',
+        aiSuccess: 'Valors nutricionals calculats amb IA. Pots ajustar-los si cal.',
+        aiError: "No s'ha pogut calcular amb IA. Revisa la connexió o l'API Key.",
       },
     },
     planner: {
@@ -408,7 +436,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       minQuantityLabel: 'Avís mínim',
       searchPlaceholder: 'Cercar al rebost...',
       allCategories: 'Totes les categories',
-      emptyState: 'El teu rebost està buit. Afegeix productes per controlar-ne lestoc.',
+      emptyState: "El teu rebost està buit. Afegeix productes per controlar-ne l'estoc.",
       outOfStock: 'Esgotat',
       lowStock: 'Estoc baix',
       sendToShopping: 'Afegir a Compra',
@@ -430,7 +458,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       theme: 'Mode visual',
       lightMode: 'Clar',
       darkMode: 'Fosc',
-      previewLabel: "Vista prèvia de data i hora",
+      previewLabel: 'Vista prèvia de data i hora',
       backupTitle: 'Còpia de seguretat local',
       backupDesc: 'Descarrega totes les dades en un fitxer JSON o restaura una còpia anterior.',
       exportJson: 'Exportar còpia (.json)',
@@ -449,6 +477,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       githubDownloadOk: 'Dades descarregades i sincronitzades des de GitHub.',
       githubMissingToken: 'Introdueix primer el teu Token de GitHub.',
       githubMissingGist: "Introdueix l'ID del Gist per poder descarregar les dades.",
+      aiTitle: 'Bot de IA nutricional (Google Gemini)',
+      aiDesc: 'Enganxa la teva API Key gratuïta de Google AI Studio per calcular calories i macros automàticament a les receptes.',
+      aiKeyLabel: 'API Key de Gemini',
+      aiKeyPlaceholder: 'AIzaSy...',
+      aiKeyHint: "Es desa només en aquest navegador i mai s'inclou a les còpies de seguretat.",
     },
   },
   en: {
@@ -519,6 +552,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         fat: 'Fat (g)',
         fiber: 'Fiber (g)',
         sugar: 'Sugar (g)',
+        calculateAi: 'Calculate with AI',
+        calculatingAi: 'Calculating...',
+        aiMissingKey: 'Set your Gemini API Key first in the Settings tab.',
+        aiNoIngredients: 'Add at least one ingredient before calculating.',
+        aiSuccess: 'Nutrition values calculated with AI. Feel free to adjust them.',
+        aiError: 'Could not calculate with AI. Check your connection or API Key.',
       },
     },
     planner: {
@@ -603,6 +642,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       githubDownloadOk: 'Data downloaded and synced from GitHub.',
       githubMissingToken: 'Enter your GitHub Token first.',
       githubMissingGist: 'Enter the Gist ID to download your data.',
+      aiTitle: 'AI Nutrition Bot (Google Gemini)',
+      aiDesc: 'Paste your free Google AI Studio API Key to automatically calculate calories and macros for your recipes.',
+      aiKeyLabel: 'Gemini API Key',
+      aiKeyPlaceholder: 'AIzaSy...',
+      aiKeyHint: 'Stored only in this browser and never included in backups.',
     },
   },
 };

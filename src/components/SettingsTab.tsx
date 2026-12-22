@@ -8,6 +8,7 @@ import {
   CloudDownload,
   CheckCircle2,
   AlertCircle,
+  Sparkles,
 } from 'lucide-react';
 import { db } from '../db/database';
 import type { Translations } from '../i18n/translations';
@@ -239,6 +240,35 @@ export function SettingsTab({ t, settings }: SettingsTabProps) {
           <strong className="text-red-600">
             {formatAppDate(now, settings)} · {formatAppTime(now, settings)}
           </strong>
+        </div>
+      </section>
+
+      {/* Bot de IA nutricional */}
+      <section className="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm space-y-4 no-print">
+        <div className="flex items-start gap-2.5">
+          <Sparkles className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+          <div>
+            <h3 className="font-semibold text-lg leading-tight">{t.settings.aiTitle}</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              {t.settings.aiDesc}
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-1">
+            {t.settings.aiKeyLabel}
+          </label>
+          <input
+            type="password"
+            placeholder={t.settings.aiKeyPlaceholder}
+            value={settings.geminiApiKey ?? ''}
+            onChange={(e) => updateSetting('geminiApiKey', e.target.value)}
+            className="w-full px-3.5 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm"
+          />
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1.5">
+            {t.settings.aiKeyHint}
+          </p>
         </div>
       </section>
 

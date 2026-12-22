@@ -18,7 +18,7 @@ export interface KookiBackupPayload {
   pantryItems: PantryItem[];
   customCategories: CustomCategory[];
   customUnits: CustomUnit[];
-  settings?: Omit<AppSettings, 'githubToken' | 'githubGistId'>;
+  settings?: Omit<AppSettings, 'githubToken' | 'githubGistId' | 'geminiApiKey'>;
 }
 
 const GIST_FILENAME = 'kooki-backup.json';
@@ -42,9 +42,11 @@ export async function buildBackupPayload(): Promise<KookiBackupPayload> {
     db.settings.get(1),
   ]);
 
-  let safeSettings: Omit<AppSettings, 'githubToken' | 'githubGistId'> | undefined;
+  let safeSettings:
+    | Omit<AppSettings, 'githubToken' | 'githubGistId' | 'geminiApiKey'>
+    | undefined;
   if (settings) {
-    const { githubToken: _t, githubGistId: _g, ...rest } = settings;
+    const { githubToken: _t, githubGistId: _g, geminiApiKey: _ai, ...rest } = settings;
     safeSettings = rest;
   }
 
@@ -113,6 +115,7 @@ export async function restoreBackupPayload(payload: KookiBackupPayload): Promise
           id: 1,
           githubToken: currentSettings?.githubToken,
           githubGistId: currentSettings?.githubGistId,
+          geminiApiKey: currentSettings?.geminiApiKey,
         });
       }
     }

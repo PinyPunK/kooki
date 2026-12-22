@@ -13,11 +13,14 @@ import {
   ArrowUp,
   ArrowDown,
   ChefHat,
+  Sparkles,
+  Loader2,
 } from 'lucide-react';
 import { db } from '../db/database';
 import type { Translations } from '../i18n/translations';
 import type { Ingredient, NutritionInfo, Recipe } from '../types';
 import { resizeImageFile } from '../utils/imageUtils';
+import { calculateRecipeNutrition } from '../services/nutritionAi';
 
 interface RecipesTabProps {
   t: Translations;
@@ -30,6 +33,7 @@ export function RecipesTab({ t }: RecipesTabProps) {
   const recipeCategories =
     useLiveQuery(() => db.customCategories.where('type').equals('recipe').sortBy('name')) ?? [];
   const units = useLiveQuery(() => db.customUnits.toArray()) ?? [];
+  const settings = useLiveQuery(() => db.settings.get(1));
 
   const [view, setView] = useState<ViewMode>('list');
   const [selectedRecipeId, setSelectedRecipeId] = useState<number | null>(null);
@@ -52,6 +56,8 @@ export function RecipesTab({ t }: RecipesTabProps) {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [nutrition, setNutrition] = useState<NutritionInfo>({});
+  const [calculatingAi, setCalculatingAi] = useState(false);
+  const [aiStatus, setAiStatus] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
 
   const resetForm = () => {
     setEditingId(null);
@@ -70,6 +76,7 @@ export function RecipesTab({ t }: RecipesTabProps) {
     setSelectedCategories([]);
     setNewCategoryName('');
     setNutrition({});
+    setAiStatus(null);
   };
 
   const openNewForm = () => {
@@ -89,6 +96,7 @@ export function RecipesTab({ t }: RecipesTabProps) {
     setSelectedCategories(recipe.categories);
     setNutrition(recipe.nutrition ?? {});
     setIngUnit(units[0]?.name ?? 'g');
+    setAiStatus(null);
     setView('form');
   };
 
@@ -170,6 +178,31 @@ export function RecipesTab({ t }: RecipesTabProps) {
       ...prev,
       [field]: raw === '' ? undefined : Number(raw),
     }));
+  };
+
+  const handleCalculateAi = async () => {
+    setAiStatus(null);
+    setCalculatingAi(true);
+    try {
+      const result = await calculateRecipeNutrition(
+        ingredients,
+        servings,
+        settings?.geminiApiKey ?? ''
+      );
+      setNutrition(result);
+      setAiStatus({ type: 'ok', text: t.recipes.fields.aiSuccess });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg === 'MISSING_API_KEY') {
+        setAiStatus({ type: 'error', text: t.recipes.fields.aiMissingKey });
+      } else if (msg === 'NO_INGREDIENTS') {
+        setAiStatus({ type: 'error', text: t.recipes.fields.aiNoIngredients });
+      } else {
+        setAiStatus({ type: 'error', text: msg || 'Error al calcular con IA.' });
+      }
+    } finally {
+      setCalculatingAi(false);
+    }
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -423,377 +456,4 @@ export function RecipesTab({ t }: RecipesTabProps) {
                 min={1}
                 value={servings}
                 onChange={(e) => setServings(Number(e.target.value))}
-                className="w-full px-3.5 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">{t.recipes.fields.prepTime}</label>
-              <input
-                type="text"
-                placeholder="Ej: 30 min"
-                value={prepTime}
-                onChange={(e) => setPrepTime(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-2">{t.recipes.fields.image}</label>
-            {imageDataUrl ? (
-              <div className="relative inline-block">
-                <img
-                  src={imageDataUrl}
-                  alt="Vista previa"
-                  className="h-40 w-60 object-cover rounded-xl border border-gray-200 dark:border-gray-700"
-                />
-                <button
-                  type="button"
-                  onClick={() => setImageDataUrl(undefined)}
-                  className="absolute top-2 right-2 p-1.5 bg-red-600 text-white rounded-full shadow cursor-pointer"
-                  title={t.recipes.fields.removeImage}
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 text-sm text-gray-600 dark:text-gray-300 hover:border-red-500 hover:text-red-600 cursor-pointer">
-                <ImagePlus className="w-4 h-4" />
-                {t.recipes.fields.uploadImage}
-                <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
-              </label>
-            )}
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 space-y-4">
-          <h3 className="font-semibold text-lg">{t.recipes.fields.ingredients}</h3>
-          <div className="flex flex-wrap gap-2">
-            <input
-              type="text"
-              placeholder={t.recipes.fields.ingredientName}
-              value={ingName}
-              onChange={(e) => setIngName(e.target.value)}
-              className="flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm"
-            />
-            <input
-              type="number"
-              step="any"
-              min={0}
-              placeholder={t.recipes.fields.quantity}
-              value={ingQty}
-              onChange={(e) => setIngQty(e.target.value)}
-              className="w-24 px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm"
-            />
-            <select
-              value={ingUnit}
-              onChange={(e) => setIngUnit(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm"
-            >
-              {units.map((u) => (
-                <option key={u.id ?? u.name} value={u.name}>
-                  {u.name}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={() => setShowNewUnitInput((v) => !v)}
-              className="px-2.5 py-2 rounded-xl border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-sm font-bold cursor-pointer"
-              title={t.recipes.fields.newUnitPlaceholder}
-            >
-              +
-            </button>
-            <button
-              type="button"
-              onClick={handleAddIngredient}
-              className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-medium cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              {t.actions.add}
-            </button>
-          </div>
-
-          {showNewUnitInput && (
-            <div className="flex gap-2 p-3 rounded-xl bg-gray-50 dark:bg-gray-800">
-              <input
-                type="text"
-                placeholder={t.recipes.fields.newUnitPlaceholder}
-                value={newUnitName}
-                onChange={(e) => setNewUnitName(e.target.value)}
-                className="flex-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm"
-              />
-              <button
-                type="button"
-                onClick={handleAddCustomUnit}
-                className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-medium cursor-pointer"
-              >
-                {t.actions.save}
-              </button>
-            </div>
-          )}
-
-          {ingredients.length > 0 && (
-            <ul className="divide-y divide-gray-100 dark:divide-gray-800">
-              {ingredients.map((ing) => (
-                <li key={ing.id} className="py-2 flex items-center justify-between text-sm">
-                  <span>
-                    <strong>
-                      {ing.quantity} {ing.unit}
-                    </strong>{' '}
-                    · {ing.name}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setIngredients((prev) => prev.filter((item) => item.id !== ing.id))}
-                    className="text-gray-400 hover:text-red-600 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 space-y-3">
-          <h3 className="font-semibold text-lg">{t.recipes.fields.steps}</h3>
-          {steps.map((step, index) => (
-            <div key={index} className="flex items-start gap-2">
-              <span className="mt-2 w-7 h-7 shrink-0 rounded-full bg-red-50 dark:bg-red-950/50 text-red-600 text-xs font-bold flex items-center justify-center">
-                {index + 1}
-              </span>
-              <textarea
-                rows={2}
-                placeholder={`${t.recipes.fields.stepLabel} ${index + 1}...`}
-                value={step}
-                onChange={(e) => {
-                  const copy = [...steps];
-                  copy[index] = e.target.value;
-                  setSteps(copy);
-                }}
-                className="flex-1 px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm"
-              />
-              <div className="flex flex-col gap-1">
-                <button
-                  type="button"
-                  onClick={() => moveStep(index, -1)}
-                  disabled={index === 0}
-                  className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-30 cursor-pointer"
-                >
-                  <ArrowUp className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => moveStep(index, 1)}
-                  disabled={index === steps.length - 1}
-                  className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-30 cursor-pointer"
-                >
-                  <ArrowDown className="w-4 h-4" />
-                </button>
-                {steps.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setSteps((prev) => prev.filter((_, i) => i !== index))}
-                    className="p-1 rounded text-gray-400 hover:text-red-600 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-          <button
-            type="button"
-            onClick={() => setSteps((prev) => [...prev, ''])}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-sm font-medium cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            {t.recipes.fields.addStep} {steps.length + 1}
-          </button>
-        </div>
-
-        <div className="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 space-y-4">
-          <h3 className="font-semibold text-lg">{t.recipes.fields.categories}</h3>
-          <div className="flex flex-wrap gap-2">
-            {recipeCategories.map((cat) => {
-              const active = selectedCategories.includes(cat.name);
-              return (
-                <button
-                  key={cat.id ?? cat.name}
-                  type="button"
-                  onClick={() => toggleCategory(cat.name)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-red-600 text-white border-red-600'
-                      : 'bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-red-400'
-                  }`}
-                >
-                  {cat.name}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex gap-2 pt-2">
-            <input
-              type="text"
-              placeholder={t.recipes.fields.newCategoryPlaceholder}
-              value={newCategoryName}
-              onChange={(e) => setNewCategoryName(e.target.value)}
-              className="flex-1 px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm"
-            />
-            <button
-              type="button"
-              onClick={handleAddCustomCategory}
-              className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-gray-800 dark:bg-gray-700 text-white text-sm font-medium hover:bg-gray-900 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              {t.actions.add}
-            </button>
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 space-y-4">
-          <h3 className="font-semibold text-lg">{t.recipes.fields.nutrition}</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {(
-              [
-                ['calories', t.recipes.fields.calories],
-                ['carbs', t.recipes.fields.carbs],
-                ['protein', t.recipes.fields.protein],
-                ['fat', t.recipes.fields.fat],
-                ['fiber', t.recipes.fields.fiber],
-                ['sugar', t.recipes.fields.sugar],
-              ] as [keyof NutritionInfo, string][]
-            ).map(([key, label]) => (
-              <div key={key}>
-                <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{label}</label>
-                <input
-                  type="number"
-                  step="any"
-                  min={0}
-                  value={nutrition[key] ?? ''}
-                  onChange={(e) => updateNutritionField(key, e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => setView('list')}
-            className="px-5 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-sm font-medium hover:bg-gray-200 cursor-pointer"
-          >
-            {t.actions.cancel}
-          </button>
-          <button
-            type="submit"
-            className="px-6 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-medium shadow-sm cursor-pointer"
-          >
-            {t.actions.save}
-          </button>
-        </div>
-      </form>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-bold">{t.recipes.title}</h2>
-        <button
-          type="button"
-          onClick={openNewForm}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-medium shadow-sm cursor-pointer no-print"
-        >
-          <Plus className="w-4 h-4" />
-          {t.recipes.newRecipe}
-        </button>
-      </div>
-
-      <div className="flex flex-col sm:flex-row gap-3 no-print">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder={t.recipes.searchPlaceholder}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
-          />
-        </div>
-        <select
-          value={selectedCategoryFilter}
-          onChange={(e) => setSelectedCategoryFilter(e.target.value)}
-          className="sm:w-60 px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-sm"
-        >
-          <option value="">{t.recipes.allCategories}</option>
-          {recipeCategories.map((cat) => (
-            <option key={cat.id ?? cat.name} value={cat.name}>
-              {cat.name}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {filteredRecipes.length === 0 ? (
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-10 text-center">
-          <ChefHat className="w-12 h-12 text-gray-300 dark:text-gray-700 mx-auto mb-3" />
-          <p className="text-gray-500 dark:text-gray-400">{t.recipes.emptyState}</p>
-        </div>
-      ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredRecipes.map((recipe) => (
-            <div
-              key={recipe.id}
-              onClick={() => recipe.id && openDetail(recipe.id)}
-              className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden shadow-sm hover:shadow-md hover:border-red-300 transition-all cursor-pointer flex flex-col"
-            >
-              {recipe.imageDataUrl ? (
-                <img src={recipe.imageDataUrl} alt={recipe.title} className="w-full h-40 object-cover" />
-              ) : (
-                <div className="w-full h-40 bg-red-50 dark:bg-red-950/30 flex items-center justify-center text-red-300">
-                  <ChefHat className="w-12 h-12" />
-                </div>
-              )}
-              <div className="p-4 flex-1 flex flex-col">
-                <h3 className="font-bold text-lg line-clamp-1">{recipe.title}</h3>
-                {recipe.description && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mt-1">
-                    {recipe.description}
-                  </p>
-                )}
-                <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400 mt-3">
-                  <span className="inline-flex items-center gap-1">
-                    <Users className="w-3.5 h-3.5 text-red-600" />
-                    {recipe.servings}
-                  </span>
-                  {recipe.prepTime && (
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-red-600" />
-                      {recipe.prepTime}
-                    </span>
-                  )}
-                </div>
-                {recipe.categories.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
-                    {recipe.categories.slice(0, 3).map((cat) => (
-                      <span
-                        key={cat}
-                        className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300"
-                      >
-                        {cat}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+                className="w-full px-3.

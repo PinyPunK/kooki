@@ -1,25 +1,25 @@
 export type Language = 'es' | 'ca' | 'en';
+export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type CalendarType = 'gregory' | 'islamic' | 'persian';
 export type DateFormat = 'DD/MM/YYYY' | 'YYYY/MM/DD';
 export type TimeFormat = '24h' | '12h';
 export type ThemeMode = 'light' | 'dark';
-export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = Domingo, 1 = Lunes ... 6 = Sábado
 export type MealType = 'breakfast' | 'lunch' | 'snack' | 'dinner';
-
-export interface NutritionInfo {
-  calories?: number; // kcal
-  carbs?: number;    // g
-  protein?: number;  // g
-  fat?: number;      // g
-  fiber?: number;    // g
-  sugar?: number;    // g
-}
 
 export interface Ingredient {
   id: string;
   name: string;
   quantity: number;
   unit: string;
+}
+
+export interface NutritionInfo {
+  calories?: number;
+  carbs?: number;
+  protein?: number;
+  fat?: number;
+  fiber?: number;
+  sugar?: number;
 }
 
 export interface Recipe {
@@ -42,8 +42,7 @@ export interface MealEntry {
   customText?: string;
 }
 
-export type DayMeals = Record<MealType, MealEntry | null>;
-export type WeekGrid = Record<DayOfWeek, DayMeals>;
+export type WeekGrid = Record<DayOfWeek, Record<MealType, MealEntry | null>>;
 
 export interface MealPlan {
   id?: number;
@@ -84,7 +83,7 @@ export interface CustomUnit {
 }
 
 export interface AppSettings {
-  id: number; // Siempre 1 (registro único)
+  id?: number;
   language: Language;
   firstDayOfWeek: DayOfWeek;
   calendar: CalendarType;
@@ -93,4 +92,5 @@ export interface AppSettings {
   theme: ThemeMode;
   githubToken?: string;
   githubGistId?: string;
+  geminiApiKey?: string;
 }
