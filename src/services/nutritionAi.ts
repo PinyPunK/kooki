@@ -1,7 +1,40 @@
 import type { Ingredient, NutritionInfo } from '../types';
 
-const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
+
+interface GeminiModelItem {
+  name?: string;
+  supportedGenerationMethods?: string[];
+}
+
+/**
+ * Consulta los modelos activos en la cuenta de Google AI Studio y elige
+ * automáticamente el modelo Flash disponible más adecuado.
+ */
+async function pickAvailableModel(apiKey: string): Promise<string> {
+  const res = await fetch(
+    `${GEMINI_BASE_URL}/models?key=${encodeURIComponent(apiKey)}`
+  );
+
+  if (!res.ok) {
+    return 'models/gemini-flash-latest';
+  }
+
+  const data = (await res.json()) as { models?: GeminiModelItem[] };
+  const validModels = (data.models ?? []).filter(
+    (m) =>
+      m.name &&
+      Array.isArray(m.supportedGenerationMethods) &&
+      m.supportedGenerationMethods.includes('generateContent')
+  );
+
+  const flashModels = validModels.filter((m) =>
+    m.name!.toLowerCase().includes('flash')
+  );
+
+  const chosen = flashModels[flashModels.length - 1] ?? validModels[0];
+  return chosen?.name ?? 'models/gemini-flash-latest';
+}
 
 /**
  * Envía los ingredientes y las raciones a Google Gemini para estimar
@@ -38,17 +71,22 @@ Devuelve ÚNICAMENTE un objeto JSON válido con estas claves numéricas redondea
   "sugar": número en gramos
 }`;
 
-  const response = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(cleanKey)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
+  const modelName = await pickAvailableModel(cleanKey);
+
+  const response = await fetch(
+    `${GEMINI_BASE_URL}/${modelName}:generateContent?key=${encodeURIComponent(cleanKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: 'application/json',
+        },
+      }),
+    }
+  );
 
   if (!response.ok) {
     throw new Error(`Error al conectar con la IA (${response.status}). Revisa tu API Key.`);
